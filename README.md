@@ -132,8 +132,13 @@ When setup provides the HTTPS URL, connect it as a **Live** connection at
 and supply the public verification key. If the prompt was skipped, save the full quoted
 multiline `JWT_VERIFICATION_KEY` in `.env.production`, then run
 `./scripts/azure/env-sync.sh`. The API requires the key to start in production.
-Under authorization, Slack members get the `slack-member` role in `app/interfaces.py`,
-and os.agno.com sign-ins keep their token scopes.
+Under authorization there are no roles in code. A member who opens the AgentOS on
+os.agno.com is recorded in the user directory with the role and scopes of their token; in
+Slack they are matched by their confirmed email and run with that access. Change it in
+os.agno.com **Settings → Roles**; Slack uses the change after the member's next visit, and
+saved access lapses 7 days after their last one. Anyone else is told to ask their admin.
+A deployment that already has an `agno_authz_users` table must run
+`POST /databases/all/migrate` once after upgrading.
 
 Use `./scripts/azure/redeploy.sh` for code and `./scripts/azure/env-sync.sh` for settings.
 
