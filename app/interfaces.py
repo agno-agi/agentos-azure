@@ -38,8 +38,6 @@ def attach_interfaces(agent_os: AgentOS) -> None:
                 token=token,
                 streaming=True,
                 signing_secret=secret,
-                # Each sender runs as their directory user: their confirmed Slack email, the same
-                # id their os.agno.com token carries, with the role and scopes recorded from it.
                 authorize_senders=True,
                 resolve_user_identity=True,
                 loading_text="Pulling the thread...",
