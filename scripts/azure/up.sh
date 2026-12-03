@@ -13,7 +13,8 @@
 #      - Azure CLI (az) installed and `az login` completed
 #      - Docker running (image is built locally, linux/amd64)
 #      - OPENAI_API_KEY set in environment (or .env / .env.production);
-#        ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN there too for Claude Engineer
+#        coding agent sign-ins there too (CLAUDE_1_OAUTH_TOKEN, CODEX_1_AUTH_JSON
+#        or CODEX_1_ACCESS_TOKEN, ANTHROPIC_API_KEY)
 #
 #    Provisions, in the resource group (default `agentos`, one group per
 #    deployment — down.sh deletes the whole group):
@@ -366,14 +367,22 @@ if [[ -n "$SLACK_BOT_TOKEN" && -n "$SLACK_SIGNING_SECRET" ]]; then
     SECRET_ARGS+=(slack-bot-token="$SLACK_BOT_TOKEN" slack-signing-secret="$SLACK_SIGNING_SECRET")
     ENV_ARGS+=("SLACK_BOT_TOKEN=secretref:slack-bot-token" "SLACK_SIGNING_SECRET=secretref:slack-signing-secret")
 fi
-# Claude Engineer authenticates with one of these two; Codex uses OPENAI_API_KEY.
+# Coding agents: a plan sign-in when set, else ANTHROPIC_API_KEY (claude-1) and OPENAI_API_KEY (codex-1).
 if [[ -n "$ANTHROPIC_API_KEY" ]]; then
     SECRET_ARGS+=(anthropic-api-key="$ANTHROPIC_API_KEY")
     ENV_ARGS+=("ANTHROPIC_API_KEY=secretref:anthropic-api-key")
 fi
-if [[ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
-    SECRET_ARGS+=(claude-code-oauth-token="$CLAUDE_CODE_OAUTH_TOKEN")
-    ENV_ARGS+=("CLAUDE_CODE_OAUTH_TOKEN=secretref:claude-code-oauth-token")
+if [[ -n "$CLAUDE_1_OAUTH_TOKEN" ]]; then
+    SECRET_ARGS+=(claude-1-oauth-token="$CLAUDE_1_OAUTH_TOKEN")
+    ENV_ARGS+=("CLAUDE_1_OAUTH_TOKEN=secretref:claude-1-oauth-token")
+fi
+if [[ -n "$CODEX_1_AUTH_JSON" ]]; then
+    SECRET_ARGS+=(codex-1-auth-json="$CODEX_1_AUTH_JSON")
+    ENV_ARGS+=("CODEX_1_AUTH_JSON=secretref:codex-1-auth-json")
+fi
+if [[ -n "$CODEX_1_ACCESS_TOKEN" ]]; then
+    SECRET_ARGS+=(codex-1-access-token="$CODEX_1_ACCESS_TOKEN")
+    ENV_ARGS+=("CODEX_1_ACCESS_TOKEN=secretref:codex-1-access-token")
 fi
 
 if ! az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" &> /dev/null; then
