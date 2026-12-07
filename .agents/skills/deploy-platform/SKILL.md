@@ -29,7 +29,7 @@ from Super Agent. Say which of these you checked yourself and which the person t
 - **Sandboxes.** Read [`app/sandbox.py`](../../../app/sandbox.py) and the `agents` list in
   [`app/main.py`](../../../app/main.py). `up.sh` sets `SANDBOX_PROVIDER=agentcore`, so with a
   coding agent listed and `SANDBOX_ENABLED = True` the API does not start until the AWS
-  settings in [docs/coding-agents.md](../../../docs/coding-agents.md#aws-agentcore-sandbox)
+  settings in [docs/coding-agents.md](../../../docs/agentcore.md)
   are in `.env.production`. Do that setup first, or deploy with sandboxes off and add them
   later with [setup-coding-agents](../setup-coding-agents/SKILL.md).
 
@@ -46,7 +46,7 @@ will be created and that it is billed, then run:
 It creates, in one resource group: a virtual network, a container registry, a PostgreSQL 18
 server that accepts private connections only, a Container Apps environment and the
 `agent-os` app (2 vCPU, 4 GB, one replica that is always on). It writes the generated names,
-`DB_PASS`, `AGENTOS_URL` and `MCP_CONNECT_SECRET` to the env file.
+`DB_PASS`, `AGENTOS_URL` to the env file.
 
 ## 3. Sign-in
 
@@ -57,9 +57,7 @@ paste the whole PEM at the prompt, or save it in `.env.production` as a quoted m
 `JWT_VERIFICATION_KEY` and run `./scripts/azure/env-sync.sh`. With `prd` and no key the API
 does not start.
 
-For Claude and ChatGPT to connect over MCP, the client connects to `<AGENTOS_URL>/mcp` and
-the person enters `MCP_CONNECT_SECRET` from `.env.production` on the consent page. Do not
-print it. Coding clients use `uvx agno connect --url <AGENTOS_URL>`.
+Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
 
 ## 4. Check it
 
