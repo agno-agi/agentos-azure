@@ -9,8 +9,8 @@
 #      ./scripts/azure/env-sync.sh .env        # syncs .env instead
 #
 #    Reads the env file and pushes every variable to the agent-os
-#    container app: secret-shaped keys (OPENAI_API_KEY, the Claude Engineer
-#    credentials, DB_PASS, JWT_VERIFICATION_KEY, MCP_CONNECT_SECRET,
+#    container app: secret-shaped keys (OPENAI_API_KEY, the coding agent
+#    sign-ins, DB_PASS, JWT_VERIFICATION_KEY,
 #    AGENTOS_MCP_SIGNING_KEY, PARALLEL_API_KEY, SLACK_*, AWS credentials)
 #    become Container Apps secrets with secretref env vars; everything else
 #    becomes a plain env var. AWS_PROFILE is skipped (host-only) and
@@ -60,7 +60,7 @@ secret_name_for() {
 
 is_secret_key() {
     case "$1" in
-        OPENAI_API_KEY|ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|GH_TOKEN|GITHUB_READ_TOKEN|DB_PASS|JWT_VERIFICATION_KEY|MCP_CONNECT_SECRET|AGENTOS_MCP_SIGNING_KEY|PARALLEL_API_KEY|SLACK_BOT_TOKEN|SLACK_SIGNING_SECRET) return 0 ;;
+        OPENAI_API_KEY|ANTHROPIC_API_KEY|CLAUDE_*_OAUTH_TOKEN|CODEX_*_AUTH_JSON|CODEX_*_ACCESS_TOKEN|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|GH_TOKEN|GITHUB_READ_TOKEN|DB_PASS|JWT_VERIFICATION_KEY|AGENTOS_MCP_SIGNING_KEY|PARALLEL_API_KEY|SLACK_BOT_TOKEN|SLACK_SIGNING_SECRET) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -100,6 +100,11 @@ ${line}"
     current_value="${current_value%\'}"
 
     case "$current_key" in
+        MCP_CONNECT_SECRET)
+            current_key=""
+            current_value=""
+            continue
+            ;;
         AWS_PROFILE)
             # Names a profile on this machine; meaningless inside the container.
             echo -e "${DIM}  Skipping AWS_PROFILE (host-only; give the service AWS credentials directly)${NC}"

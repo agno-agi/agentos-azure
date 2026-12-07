@@ -13,7 +13,8 @@
 #      - Azure CLI (az) installed and `az login` completed
 #      - Docker running (image is built locally, linux/amd64)
 #      - OPENAI_API_KEY set in environment (or .env / .env.production);
-#        ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN there too for Claude Engineer
+#        coding agent sign-ins there too (CLAUDE_1_OAUTH_TOKEN, CODEX_1_AUTH_JSON
+#        or CODEX_1_ACCESS_TOKEN, ANTHROPIC_API_KEY)
 #
 #    Provisions, in the resource group (default `agentos`, one group per
 #    deployment — down.sh deletes the whole group):
@@ -22,13 +23,11 @@
 #      allowlisted) → Container Apps environment → the agent-os app at
 #      2 vCPU / 4 Gi, min = max = 1 replica (the in-process scheduler must
 #      not run twice). The app URL is only known after create, so a second
-#      revision sets AGENTOS_URL and MCP_CONNECT_SECRET (chat-app OAuth,
-#      generated into the env file when missing; JWT_VERIFICATION_KEY
-#      rides along after the mint pause).
+#      revision sets AGENTOS_URL and the JWT verification key.
 #
 #    Overrides (env vars): AZURE_RESOURCE_GROUP (agentos),
 #    AZURE_LOCATION (eastus). Generated once and persisted to the env
-#    file: AZURE_ACR_NAME, AZURE_PG_NAME, DB_PASS, MCP_CONNECT_SECRET.
+#    file: AZURE_ACR_NAME, AZURE_PG_NAME, DB_PASS.
 #
 ############################################################################
 
@@ -358,6 +357,14 @@ ENV_ARGS=(
     "DB_PASS=secretref:db-pass"
     "OPENAI_API_KEY=secretref:openai-api-key"
 )
+# Apply auth on the first revision when it is already configured.
+if [[ -n "$JWT_VERIFICATION_KEY" ]]; then
+    SECRET_ARGS+=("jwt-verification-key=$JWT_VERIFICATION_KEY")
+    ENV_ARGS+=("JWT_VERIFICATION_KEY=secretref:jwt-verification-key")
+elif [[ -n "$JWT_JWKS_FILE" ]]; then
+    ENV_ARGS+=("JWT_JWKS_FILE=$JWT_JWKS_FILE")
+fi
+[[ -n "$AGENTOS_URL" ]] && ENV_ARGS+=("AGENTOS_URL=$AGENTOS_URL")
 if [[ -n "$PARALLEL_API_KEY" ]]; then
     SECRET_ARGS+=(parallel-api-key="$PARALLEL_API_KEY")
     ENV_ARGS+=("PARALLEL_API_KEY=secretref:parallel-api-key")
@@ -366,14 +373,34 @@ if [[ -n "$SLACK_BOT_TOKEN" && -n "$SLACK_SIGNING_SECRET" ]]; then
     SECRET_ARGS+=(slack-bot-token="$SLACK_BOT_TOKEN" slack-signing-secret="$SLACK_SIGNING_SECRET")
     ENV_ARGS+=("SLACK_BOT_TOKEN=secretref:slack-bot-token" "SLACK_SIGNING_SECRET=secretref:slack-signing-secret")
 fi
-# Claude Engineer authenticates with one of these two; Codex uses OPENAI_API_KEY.
+for key in AGENTCORE_RUNTIME_ARN AGENTCORE_CHECKPOINT_BUCKET AGENTCORE_CHECKPOINT_PREFIX AWS_REGION AWS_ACCESS_KEY_ID AGENTOS_PROACTIVE_CHANNEL; do
+    if [[ -n "$ENV_FILE" && -n "${!key:-}" ]] && grep -q "^${key}=" "$ENV_FILE"; then
+        ENV_ARGS+=("${key}=${!key}")
+    fi
+done
+for key in AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN GH_TOKEN; do
+    if [[ -n "$ENV_FILE" && -n "${!key:-}" ]] && grep -q "^${key}=" "$ENV_FILE"; then
+        secret_name="$(printf '%s' "$key" | tr '[:upper:]_' '[:lower:]-')"
+        SECRET_ARGS+=("${secret_name}=${!key}")
+        ENV_ARGS+=("${key}=secretref:${secret_name}")
+    fi
+done
+# Coding agents: a plan sign-in when set, else ANTHROPIC_API_KEY (claude-1) and OPENAI_API_KEY (codex-1).
 if [[ -n "$ANTHROPIC_API_KEY" ]]; then
     SECRET_ARGS+=(anthropic-api-key="$ANTHROPIC_API_KEY")
     ENV_ARGS+=("ANTHROPIC_API_KEY=secretref:anthropic-api-key")
 fi
-if [[ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
-    SECRET_ARGS+=(claude-code-oauth-token="$CLAUDE_CODE_OAUTH_TOKEN")
-    ENV_ARGS+=("CLAUDE_CODE_OAUTH_TOKEN=secretref:claude-code-oauth-token")
+if [[ -n "$CLAUDE_1_OAUTH_TOKEN" ]]; then
+    SECRET_ARGS+=(claude-1-oauth-token="$CLAUDE_1_OAUTH_TOKEN")
+    ENV_ARGS+=("CLAUDE_1_OAUTH_TOKEN=secretref:claude-1-oauth-token")
+fi
+if [[ -n "$CODEX_1_AUTH_JSON" ]]; then
+    SECRET_ARGS+=(codex-1-auth-json="$CODEX_1_AUTH_JSON")
+    ENV_ARGS+=("CODEX_1_AUTH_JSON=secretref:codex-1-auth-json")
+fi
+if [[ -n "$CODEX_1_ACCESS_TOKEN" ]]; then
+    SECRET_ARGS+=(codex-1-access-token="$CODEX_1_ACCESS_TOKEN")
+    ENV_ARGS+=("CODEX_1_ACCESS_TOKEN=secretref:codex-1-access-token")
 fi
 
 if ! az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" &> /dev/null; then
@@ -429,18 +456,7 @@ if [[ -n "$AUTH_REQUIRES_JWT" && -z "$JWT_VERIFICATION_KEY" && -z "$JWT_JWKS_FIL
     [[ -n "$ENV_FILE" && -f "$ENV_FILE" ]] && load_env_file "$ENV_FILE"
 fi
 
-# MCP OAuth — claude.ai and ChatGPT (web) connect over OAuth only, and the
-# consent page is gated by MCP_CONNECT_SECRET, so the user must create the secret manually.
-# We generate a secret on behalf of the user when the env file doesn't have one
-if [[ -z "$MCP_CONNECT_SECRET" && -n "$APP_URL" ]]; then
-    MCP_CONNECT_SECRET="$(openssl rand -base64 32)"
-    export MCP_CONNECT_SECRET
-    ENV_FILE="${ENV_FILE:-.env.production}"
-    persist_env_var MCP_CONNECT_SECRET "$MCP_CONNECT_SECRET" "$ENV_FILE"
-    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Container Apps (shown in the summary below)${NC}"
-fi
-
-# Revision 2: AGENTOS_URL (+ MCP connect secret and JWT key if present) — one revision roll.
+# Apply the public origin and verification key together.
 REV2_ENVS=("AGENTOS_URL=${AGENTOS_URL}")
 if [[ -n "$JWT_VERIFICATION_KEY" ]]; then
     az containerapp secret set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" \
@@ -453,11 +469,6 @@ elif [[ -n "$AUTH_REQUIRES_JWT" ]]; then
     echo -e "${DIM}Deploying without JWT auth config — the container exits on boot and the Container Apps revision never activates until${NC}"
     echo -e "${DIM}you add JWT_VERIFICATION_KEY or JWT_JWKS_FILE to ${ENV_FILE:-.env.production} and run ./scripts/azure/env-sync.sh.${NC}"
 fi
-if [[ -n "$MCP_CONNECT_SECRET" ]]; then
-    az containerapp secret set --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" \
-        --secrets mcp-connect-secret="$MCP_CONNECT_SECRET" --output none
-    REV2_ENVS+=("MCP_CONNECT_SECRET=secretref:mcp-connect-secret")
-fi
 az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" \
     --set-env-vars "${REV2_ENVS[@]}" --output none
 
@@ -467,11 +478,10 @@ echo -e "${DIM}URL:            ${APP_URL}  (docs at /docs, MCP at /mcp)${NC}"
 echo -e "${DIM}Logs:           az containerapp logs show -g ${RESOURCE_GROUP} -n ${APP_NAME} --follow${NC}"
 echo -e "${DIM}Sync env vars:  ./scripts/azure/env-sync.sh${NC}"
 [[ -n "$APP_URL" ]] && echo -e "${DIM}Connect apps:   uvx agno connect --url ${APP_URL}${NC}"
-if [[ -n "$APP_URL" && -n "$MCP_CONNECT_SECRET" ]]; then
+if [[ -n "$APP_URL" ]]; then
     echo -e "${DIM}Chat apps:      add ${APP_URL}/mcp as a custom connector in claude.ai / ChatGPT${NC}"
     echo -e "${DIM}                (leave the optional OAuth client ID/secret fields empty).${NC}"
-    echo -e "${DIM}                Then click Connect and approve the consent page with this secret:${NC}"
-    echo -e "${BOLD}                ${MCP_CONNECT_SECRET}${NC}"
+    echo -e "${DIM}                Sign in with Agno and approve the connection.${NC}"
 fi
 echo -e "${DIM}Teardown:       ./scripts/azure/down.sh  (deletes the whole resource group)${NC}"
 echo ""

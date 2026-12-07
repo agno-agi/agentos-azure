@@ -1,30 +1,31 @@
-# AgentOS: The self-managing agent platform
+# AgentOS: The Agent Platform for Your Company
 
-AgentOS is an open-source agent platform that runs in your cloud. It comes with a **Super Agent** that builds agents, coordinates their work, and helps you manage the platform. Ask it to run an agent, create a workflow, or break a larger goal into Projects and Tasks.
+AgentOS gives your company one place to build, run, and manage its agents. Automate day-to-day work with custom agents and workflows, and build agents that serve your customers. AgentOS is open source, runs in your cloud, and gives you complete control of your data.
 
-Built with [Agno](https://github.com/agno-agi/agno), AgentOS brings together:
+## What's included
 
-- **Agents, teams, and workflows** you build in Python, Studio, or through Super Agent.
-- **Memory, knowledge, and storage** backed by your own PostgreSQL database.
-- **Permissions, human approvals, and scheduling** for managing work.
-- **An API and MCP server** to use your agents in products, Claude, and ChatGPT.
+- **Super Agent.** The agent your team talks to about the platform. Ask it to build an agent, run one you already have, create a Project, or give the right agent a Task.
+- **CompanyOS.** Give your agents a Goal to work toward. For example, the included AgentOS maintenance Goal checks the upstream template every Monday. When it finds a newer Agno version, it proposes an upgrade Task for your team to review.
+- **Custom agents, teams, and workflows** for your team and your customers. Create them in Studio, write them in Python, or ask Super Agent to build them for you. Try asking it to build Dot, an agent that turns what your team shares into notes and connects related ideas over time.
+- **Coding agents.** Add Claude Code and Codex to your agent platform with `/setup-coding-agents`. Give them work in the AgentOS UI, through Super Agent, or from an MCP client.
 
-Use the [AgentOS UI](https://os.agno.com) to chat with agents, inspect runs and traces,
-and track their work. This template runs locally with Docker and deploys to Azure Container Apps.
+Use the [AgentOS UI](https://os.agno.com/?ref=azure-template) to chat with agents, inspect runs and traces, and track their work. This template runs locally with Docker and deploys to Azure Container Apps.
+
+> [!TIP]
+> Connect your Claude, ChatGPT, Claude Code or Codex to your AgentOS over MCP. Use your favorite MCP client to build and run swarms of agents.
 
 ## Get started
 
 Give this prompt to your coding agent:
 
 ```text
-Help me set up my agent platform and build my first agent.
+Help me set up my agent platform.
 
 Clone https://github.com/agno-agi/agentos-azure into a folder called agent-platform,
 cd into it, and follow .agents/skills/setup-platform/SKILL.md.
 ```
 
-It checks Docker, helps you configure your API key, starts the platform, and builds
-an agent with you. If you've already cloned the repo, ask it to run `/setup-platform`.
+It checks Docker is running, helps you configure your API key, starts the platform and tests Super Agent. If you've already cloned the repo, run the `/setup-platform` skill.
 
 ### Or run it yourself
 
@@ -44,63 +45,58 @@ docker compose up -d --build
 
 Once [localhost:8000/docs](http://localhost:8000/docs) loads:
 
-1. Sign in at [os.agno.com](https://os.agno.com).
+1. Sign in at [os.agno.com](https://os.agno.com/?ref=azure-template).
 2. Choose **Connect OS**, select a local connection, and enter `http://localhost:8000`.
-3. Open **Super Agent** and tell it what you're working on.
+3. Open **Super Agent** and choose "Help me set my first Goal. Ask me what I want to achieve."
 
-## Put Super Agent to work
+## Deploy in production
 
-Start with a concrete request:
+Sign in with `az login`, confirm the subscription with `az account show`, then configure `.env.production` and run `./scripts/azure/up.sh`. The script provisions the Container App and its private PostgreSQL server and prompts for the JWT verification key. Use `./scripts/azure/env-sync.sh` to update settings and `./scripts/azure/redeploy.sh` for code changes. See the [Azure deployment skill](.agents/skills/deploy-platform/SKILL.md) for the sign-in and verification steps.
 
-> Build an agent that turns meeting notes into decisions and action items, then run it on these notes: …
+## Connect Slack
 
-Super Agent can use your existing agents or build one for the job. Agents it builds
-appear in the Agents list and are available through the API and MCP.
-
-For ongoing work, ask it to create a Project:
-
-> Propose a Project to build a customer support agent. Break it into Tasks for my review.
-
-The **Company** page keeps track of Products, Projects, Tasks, and scheduled Routines.
-You can approve work, assign it, review results, and request changes there or through
-Super Agent. Products describe ongoing responsibilities; Projects and Tasks organize
-specific work; Routines run on a schedule.
-
-This template includes a weekly maintenance Routine that reviews the platform for
-relevant Agno updates, security issues, and quality problems. It is **disabled by
-default**. Enable it from the Company page to receive proposals for review.
+Follow the [Slack interface setup](https://docs.agno.com/agent-platform/connect-slack). Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` and `AGENTOS_PROACTIVE_CHANNEL`.
 
 ## Skills
 
-This repo includes skills for building and managing your agent platform. Ask your
-coding agent to follow the relevant skill:
+This codebase comes with skills that teach your coding agent how to work on your platform, from setting it up to deploying it. Ask it to run the skill you need:
 
-| Task | Skill |
+| When you want to | Run the skill |
 | --- | --- |
-| Build an agent | [/create-agent](.agents/skills/create-agent/SKILL.md) |
-| Add tools, change behavior, or fix a bug | [/extend-agent](.agents/skills/extend-agent/SKILL.md) |
-| Write evals | [/create-evals](.agents/skills/create-evals/SKILL.md) |
-| Find weaknesses and improve reliability | [/improve](.agents/skills/improve/SKILL.md) |
-| Review the repository before release | [/review-and-improve](.agents/skills/review-and-improve/SKILL.md) |
+| Set up the platform | [/setup-platform](.agents/skills/setup-platform/SKILL.md) |
+| Turn on coding agents | [/setup-coding-agents](.agents/skills/setup-coding-agents/SKILL.md) |
+| Build a new agent | [/create-agent](.agents/skills/create-agent/SKILL.md) |
+| Change an agent: new tools, new behavior or a bug fix | [/extend-agent](.agents/skills/extend-agent/SKILL.md) |
+| Write evals to test an agent | [/create-evals](.agents/skills/create-evals/SKILL.md) |
+| Find out why an agent falls short and fix it | [/improve](.agents/skills/improve/SKILL.md) |
+| Deploy to Azure Container Apps | [/deploy-platform](.agents/skills/deploy-platform/SKILL.md) |
 
-## Coding agents
+## Local development
 
-This repo comes with **Claude Code** and **Codex** agents. Work with them directly in AgentOS or ask Super Agent to delegate work to them.
+Install [uv](https://docs.astral.sh/uv/), then create and activate a virtual environment
+from the repository root.
 
-They're **off by default**. Follow the [harness setup guide](docs/harnesses.md) to
-enable them and configure credentials and sandboxes.
+```sh
+./scripts/setup_venv.sh
+source .venv/bin/activate
+```
 
-Once enabled, ask Super Agent:
+After making changes, check formatting, lint, and types:
 
-> Ask Codex Engineer to review this project and suggest improvements. Don't change any files yet.
+```sh
+./scripts/format.sh
+./scripts/validate.sh
+```
 
-Without a sandbox, engineers run on the API host with its file and credential access.
-[Sandboxes](docs/harnesses.md#sandboxes-and-checkpoints) provide isolated execution
-and checkpoint recovery.
+With PostgreSQL running, test Super Agent with evals:
 
-## Make this platform yours
+```sh
+python -m evals --tag smoke
+```
 
-Create an empty private GitHub repository, then point this checkout at it:
+## Make this codebase yours
+
+Create an empty private repository on GitHub, then push this one to it:
 
 ```sh
 git remote rename origin upstream
@@ -108,77 +104,12 @@ git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
 git push -u origin HEAD
 ```
 
-Your work now goes to your repository; `upstream` keeps the template available for
-updates. If you use sandboxes, also set your repository URL and branch in the
-[harness configuration](docs/harnesses.md#sandboxes-and-checkpoints).
+Your code now lives in your repository. The template stays available as `upstream`, so you can pull its updates later.
 
-## Deploy in production
+## Learn more
 
-Ask your coding agent to follow
-[/deploy-platform](.agents/skills/deploy-platform/SKILL.md). This template targets Azure Container Apps.
-You’ll need Azure CLI (`az login`), Docker and OpenSSL.
-
-Set `AZURE_RESOURCE_GROUP` and `AZURE_LOCATION`; defaults are `agentos` and `eastus`. Export a custom resource group for later sync/redeploy/teardown commands. Setup registers providers, checks PostgreSQL region restrictions and reuses existing resources. Environment sync creates a fresh revision so changed secrets take effect. See the [Azure troubleshooting guide](scripts/azure/debug-deploy.md).
-
-Create `.env.production` from [example.env](example.env) if absent. Set `OPENAI_API_KEY`
-and any other model credentials you need. Keep `RUNTIME_ENV=prd` or leave it unset.
-
-```sh
-./scripts/azure/up.sh
-```
-
-When setup provides the HTTPS URL, connect it as a **Live** connection at
-[os.agno.com](https://os.agno.com). Enable JWT authorization in **Settings → OS Security**
-and supply the public verification key. If the prompt was skipped, save the full quoted
-multiline `JWT_VERIFICATION_KEY` in `.env.production`, then run
-`./scripts/azure/env-sync.sh`. The API requires the key to start in production.
-
-Use `./scripts/azure/redeploy.sh` for code and `./scripts/azure/env-sync.sh` for settings.
-
-Keep `AGENTOS_URL` set to the public HTTPS URL for scheduling and MCP OAuth. Verify
-`/health`, an authenticated UI connection, and rejection of anonymous `/agents` requests.
-Run one API instance and read [scaling](docs/scaling.md) before adding replicas.
-For optional hosted sandboxes, follow [harness setup](docs/harnesses.md) and preserve
-`SANDBOX_PROVIDER=agentcore` plus the required AWS credentials, runtime and S3 settings.
-
-## Connect to Claude, ChatGPT, and coding clients
-
-For MCP clients like Claude and ChatGPT, set `MCP_CONNECT_SECRET` to a random secret in your production environment and apply it with the settings update command above. Connect the client to `https://YOUR-DOMAIN/mcp` and enter the secret on
-the consent page.
-
-For supported coding clients:
-
-```sh
-uvx agno connect --url https://YOUR-DOMAIN
-```
-
-## Local development
-
-Install [uv](https://docs.astral.sh/uv/), then create and activate a virtual environment
-from the repository root. If another environment is active, run `deactivate` first.
-
-```sh
-./scripts/venv_setup.sh
-source .venv/bin/activate
-```
-
-The setup script installs the application and development dependencies into `.venv`.
-After making changes, format your code and check formatting, lint, and types:
-
-```sh
-./scripts/format.sh
-./scripts/validate.sh
-```
-
-With PostgreSQL running, test Super Agent with the smoke evals. These spend model
-calls and save results in the database:
-
-```sh
-python -m evals --tag smoke
-```
-
-Add cases in [evals/cases.py](evals/cases.py). Use `./scripts/mcp_check.sh` to check
-the running MCP server without a model call.
-
-See [AGENTS.md](AGENTS.md) for development conventions and
-[Agno documentation](https://docs.agno.com) for framework guides.
+- [Build your first agent](https://docs.agno.com/agent-platform/first-agent)
+- [Run coding agents](docs/coding-agents.md)
+- [Organize work with CompanyOS](https://docs.agno.com/agent-platform/company-os)
+- [Deploy to Azure Container Apps](.agents/skills/deploy-platform/SKILL.md)
+- [Scale the platform](https://docs.agno.com/agent-platform/scaling)

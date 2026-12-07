@@ -1,8 +1,8 @@
 # Debug an Azure Deployment
 
-Read `scripts/azure/` and the README deployment section first. Find the failing
+Read `scripts/azure/` and the deploy-platform skill first. Find the failing
 command and its exact error before changing anything. Never print credentials,
-`DB_PASS`, `MCP_CONNECT_SECRET`, or bearer tokens. Ask before deleting resources,
+`DB_PASS`, or bearer tokens. Ask before deleting resources,
 re-creating a database, or running `down.sh`; it deletes the whole resource group
 and all database data.
 
