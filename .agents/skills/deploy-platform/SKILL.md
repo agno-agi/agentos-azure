@@ -29,7 +29,7 @@ from Super Agent. Say which of these you checked yourself and which the person t
 - **Sandboxes.** Read [`app/sandbox.py`](../../../app/sandbox.py) and the `agents` list in
   [`app/main.py`](../../../app/main.py). `up.sh` sets `SANDBOX_PROVIDER=agentcore`, so with a
   coding agent listed and `SANDBOX_ENABLED = True` the API does not start until the AWS
-  settings in [docs/coding-agents.md](../../../docs/agentcore.md)
+  settings in [docs/agentcore.md](../../../docs/agentcore.md)
   are in `.env.production`. Do that setup first, or deploy with sandboxes off and add them
   later with [setup-coding-agents](../setup-coding-agents/SKILL.md).
 
@@ -50,14 +50,20 @@ server that accepts private connections only, a Container Apps environment and t
 
 ## 3. Sign-in
 
-The script prints the public URL and waits for the verification key. In
-[AgentOS](https://os.agno.com/?ref=azure-template), the person creates a **Live** connection
-with that URL, enables JWT authorization for it and copies the public verification key. They
-paste the whole PEM at the prompt, or save it in `.env.production` as a quoted multi-line
+The script prints the public URL and waits for the verification key.
+
+In [AgentOS](https://os.agno.com/?ref=azure-template), the person creates a **Live**
+connection with the public URL, enables JWT authorization for it (when connecting, or later
+from the OS Settings page) and copies the public verification key.
+
+Paste the whole PEM at the prompt, or save it in `.env.production` as a quoted multi-line
 `JWT_VERIFICATION_KEY` and run `./scripts/azure/env-sync.sh`. With `prd` and no key the API
 does not start.
 
-Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
+To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
+and approve the connection. Use the same public origin registered in the AgentOS UI.
+Coding clients can use `uvx agno connect --url <AGENTOS_URL>`. People who previously
+connected with a shared secret will need to reconnect and sign in.
 
 ## 4. Check it
 
@@ -91,6 +97,5 @@ Keep the database: every conversation, agent built in Studio and CompanyOS recor
 `./scripts/azure/down.sh` deletes the whole resource group, database included. Run it only
 when the person asks, and tell them first what it deletes.
 
-Coding agents and their sandboxes on the deployed platform are set up with
-[setup-coding-agents](../setup-coding-agents/SKILL.md), and more than one API instance in
-[docs/scaling.md](../../../docs/scaling.md).
+To enable hosted coding agents, follow [setup-coding-agents](../setup-coding-agents/SKILL.md).
+See [docs/scaling.md](../../../docs/scaling.md) before adding API replicas.
