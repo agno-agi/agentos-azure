@@ -21,7 +21,7 @@
 #    Skipped keys: AZURE_* (provisioning config, not app env) and DB_HOST/
 #    DB_PORT/DB_USER/DB_DATABASE when absent (up.sh wired them already).
 #
-#    Overrides (env vars): AZURE_RESOURCE_GROUP (agentos)
+#    Overrides (env vars): AZURE_RESOURCE_GROUP (deployment group)
 #
 ############################################################################
 
@@ -34,7 +34,6 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 ENV_FILE="${1:-.env.production}"
-RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-agentos}"
 APP_NAME="agent-os"
 
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -48,6 +47,7 @@ if ! command -v az &> /dev/null; then
     exit 1
 fi
 
+RESOURCE_GROUP="$(bash "$(dirname "${BASH_SOURCE[0]}")/resource-group.sh" manage "$ENV_FILE")"
 if ! az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" &> /dev/null; then
     echo "Container app '${APP_NAME}' not found in resource group '${RESOURCE_GROUP}'. Run ./scripts/azure/up.sh first."
     exit 1

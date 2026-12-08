@@ -10,7 +10,7 @@
 #    created by up.sh, and rolls the agent-os container app to it with a
 #    fresh revision suffix (same tag, so the roll must be forced).
 #
-#    Overrides (env vars): AZURE_RESOURCE_GROUP (agentos); AZURE_ACR_NAME
+#    Overrides (env vars): AZURE_RESOURCE_GROUP (deployment group); AZURE_ACR_NAME
 #    is read from the env file where up.sh persisted it.
 #
 ############################################################################
@@ -23,7 +23,6 @@ DIM='\033[2m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-agentos}"
 APP_NAME="agent-os"
 
 if ! command -v az &> /dev/null; then
@@ -49,6 +48,7 @@ if [[ -z "$AZURE_ACR_NAME" ]]; then
     exit 1
 fi
 
+RESOURCE_GROUP="$(bash "$(dirname "${BASH_SOURCE[0]}")/resource-group.sh" manage)"
 if ! az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP_NAME" &> /dev/null; then
     echo "Container app '${APP_NAME}' not found in resource group '${RESOURCE_GROUP}'. Run ./scripts/azure/up.sh first."
     exit 1
