@@ -16,7 +16,7 @@
 #        coding agent sign-ins there too (CLAUDE_1_OAUTH_TOKEN, CODEX_1_AUTH_JSON
 #        or CODEX_1_ACCESS_TOKEN, ANTHROPIC_API_KEY)
 #
-#    Provisions, in the resource group (default `agentos`, one group per
+#    Provisions, in the resource group (default `agent-platform`, one group per
 #    deployment — down.sh deletes the whole group):
 #      VNet + delegated subnets → private DNS zone → ACR (+ local image
 #      push) → PostgreSQL Flexible Server 18 (private access, pgvector
@@ -25,7 +25,7 @@
 #      not run twice). The app URL is only known after create, so a second
 #      revision sets AGENTOS_URL and the JWT verification key.
 #
-#    Overrides (env vars): AZURE_RESOURCE_GROUP (agentos),
+#    Overrides (env vars): AZURE_RESOURCE_GROUP (deployment group),
 #    AZURE_LOCATION (eastus). Generated once and persisted to the env
 #    file: AZURE_ACR_NAME, AZURE_PG_NAME, DB_PASS.
 #
@@ -159,6 +159,7 @@ ${line}"
     export JWT_VERIFICATION_KEY
 }
 
+shell_resource_group="${AZURE_RESOURCE_GROUP:-}"
 ENV_FILE=""
 [[ -f .env.production ]] && ENV_FILE=".env.production"
 [[ -z "$ENV_FILE" && -f .env ]] && ENV_FILE=".env"
@@ -204,7 +205,7 @@ for provider in "${REQUIRED_PROVIDERS[@]}"; do
     fi
 done
 
-RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-agentos}"
+RESOURCE_GROUP="$(AZURE_RESOURCE_GROUP="${shell_resource_group:-$AZURE_RESOURCE_GROUP}" bash "$(dirname "${BASH_SOURCE[0]}")/resource-group.sh" create "$ENV_FILE")"
 LOCATION="${AZURE_LOCATION:-eastus}"
 APP_NAME="agent-os"
 ENV_NAME="agentos-env"
@@ -229,6 +230,9 @@ if [[ "$1" != "--yes" && -t 0 ]]; then
         exit 1
     fi
 fi
+
+ENV_FILE="${ENV_FILE:-.env.production}"
+persist_env_var AZURE_RESOURCE_GROUP "$RESOURCE_GROUP" "$ENV_FILE"
 
 # Globally-unique names are minted once and persisted so re-runs reuse them.
 if [[ -z "$AZURE_ACR_NAME" ]]; then

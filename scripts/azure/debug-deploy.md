@@ -10,8 +10,9 @@ and all database data.
 
 ```sh
 az account show --query "{name:name, id:id}" -o table
-az group show -n "${AZURE_RESOURCE_GROUP:-agentos}" --query "{location:location, state:properties.provisioningState}" -o table
-az resource list -g "${AZURE_RESOURCE_GROUP:-agentos}" --query "[].{type:type, name:name, state:provisioningState}" -o table
+group="$(bash scripts/azure/resource-group.sh manage)"
+az group show -n "$group" --query "{location:location, state:properties.provisioningState}" -o table
+az resource list -g "$group" --query "[].{type:type, name:name, state:provisioningState}" -o table
 ```
 
 Confirm the subscription, resource group, and region are the ones the user meant.
@@ -19,10 +20,10 @@ An authentication or network error does not mean resources are absent. If a
 resource shows `Creating`, `Updating`, or `Dropping`, wait for it to settle; do not
 rerun the script on top of it.
 
-Only `up.sh` reads `AZURE_*` values from `.env.production` / `.env`. `down.sh`,
-`redeploy.sh`, and `env-sync.sh` read `AZURE_RESOURCE_GROUP` from the shell. If the
-user set a custom group only in the env file, export it before running those
-scripts, or they act on the default `agentos` group.
+New installations save their resource group (default `agent-platform`) in the deployment env file.
+The scripts honor an exported `AZURE_RESOURCE_GROUP` first. For older installations they use
+the saved group or locate the saved registry in the selected subscription. Without saved settings, they look for the installed app in `agentos` or `agent-platform`
+and require an explicit group if the target is ambiguous or absent. Confirm the resolved group before teardown.
 
 ## 2. Match the error
 
