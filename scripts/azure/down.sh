@@ -14,7 +14,7 @@
 #    teardown is this complete. If you pointed AZURE_RESOURCE_GROUP at a
 #    shared group, the resource listing below is your last chance to stop.
 #
-#    Overrides (env vars): AZURE_RESOURCE_GROUP (agentos)
+#    Overrides (env vars): AZURE_RESOURCE_GROUP (deployment group)
 #
 ############################################################################
 
@@ -27,7 +27,6 @@ BOLD='\033[1m'
 RED='\033[31m'
 NC='\033[0m'
 
-RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-agentos}"
 
 # Preflight
 if ! command -v az &> /dev/null; then
@@ -39,6 +38,7 @@ if [[ -z "$SUBSCRIPTION" ]]; then
     echo "Not logged in to Azure. Run: az login"
     exit 1
 fi
+RESOURCE_GROUP="$(bash "$(dirname "${BASH_SOURCE[0]}")/resource-group.sh" manage)"
 if [[ "$(az group exists --name "$RESOURCE_GROUP")" != "true" ]]; then
     echo "Resource group '${RESOURCE_GROUP}' doesn't exist (subscription '${SUBSCRIPTION}') — nothing to tear down."
     exit 1
